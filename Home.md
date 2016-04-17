@@ -106,3 +106,17 @@ server {
 	postgres=# alter user "postgres" with encrypted password '<contraseña>';
 	postgres=# \q
 	# /etc/init.d/postgresql restart
+
+&nbsp;
+
+#Instalación de SIGPA
+
+	$ rm -rf /var/www/html/*
+	$ git clone https://github.com/uptm/SIGPA.git /var/www/html
+	$ cd /var/www/html
+	$ <editor> lib/conexion.php
+	# dpkg -i wkhtmltox-0.12.2.1_linux-jessie-<arquitectura>.deb
+	$ su postgres
+	$ psql
+	postgres=# \i bd/sigpa.sql
+	postgres=# \q
