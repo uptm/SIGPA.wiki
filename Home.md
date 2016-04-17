@@ -1,139 +1,108 @@
-# SIGPA
+#Instalación del servidor
 
-## Formularios
+	# apt-get install nginx php5-fpm php5-dev postgresql php5-pgsql
 
-Los formularios deben cumplir con la [sintaxis de Bootstrap](http://getbootstrap.com/css/#forms) y a demás de esto, **SIGPA** necesitará algunos agregados según el tipo de formulario.
+###Configurar NGINX:
 
-* ##### Común:
-	```html
-	<form method="_MÉTODO_HTTP_" action="_SCRIPT_" role="form">
-	</form>
-	```
+	# <editor> /etc/nginx/sites-available/cache
 
-	**Atributos**:
+`cache`:
 
-	* method: Método por el cual se enviará el formulario. Ej: <code>method="POST"</code>.
-	* action: Script que recibirá y procesará los datos. Ej: <code>action="guardar.php"</code>.
-	* role: Aunque su uso sea semántico, **SIGPA** aprovechará este atributo para establecer ciertas configuraciones por lo que no es opcional.
+```
+proxy_cache_path /tmp keys_zone=cacheSIGPA:10m max_size=256 inactive=12h;
 
-	**Ejemplo:**
-	```html
-	<form method="POST" action="guardar.php" role="form">
-		<div class="form-group">
-			<input type="text" name="nombre" placeholder="Nombre" class="form-control" />
-			<p class="help-block">Ingrese su nombre</p>
-		</div>
+server {
+	listen 80;
+	listen [::]:80 ipv6only=on;
 
-		<input type="submit" value="Guardar" class="btn btn-lg btn-primary" />
-	</form>
-	```
+	server_name localhost;
+	root /var/www/html;
+	index index.htm index.html index.php;
+	charset utf-8;
 
-	<br/>**Atributos extras**:
-	* data-exe: Permite ejecutar alguna(s) sentencia(s) si los datos del formulario se guardan satisfactóriamente. Ej: <code>data-exe="$(location).attr('href', '.')"</code>.
+	# Configuración de cache recomendada por H5BP con algunos arreglos
 
-	**Ejemplo:**
-	```html
-	<form method="POST" action="guardar.php" data-exe="alert('Se ejecuta al guardar!')" role="form">
-	```
+	location ~* \.(?:manifest|appcache|html?|xml|json)$ {
+		expires 1M;
+		add_header Cache-Control "public";
+	}
 
-* ##### Búsqueda:
-	```html
-	<form action="_SCRIPT_" role="search">
-	</form>
-	```
+	location ~* \.(?:rss|atom)$ {
+		expires 1h;
+		add_header Cache-Control "public";
+	}
 
-	**Atributos**:
+	location ~* \.(?:jpg|jpeg|gif|png|ico|cur|gz|svg|svgz|mp4|ogg|ogv|webm|htc)$ {
+		expires 1M;
+		add_header Cache-Control "public";
+	}
 
-	* action: Script que recibirá y procesará los datos. Ej: <code>action="buscador.php"</code>.
-	* role: Aunque su uso sea semántico, **SIGPA** aprovechará este atributo para establecer ciertas configuraciones por lo que no es opcional.
+	location ~* \.(?:css|js)$ {
+		expires 1M;
+		add_header Cache-Control "public";
+	}
 
-	**Ejemplo:**
-	```html
-	<!-- Con estilo de formulario común -->
-	<form action="carga.php" role="search">
-		<div class="form-group">
-			<input type="text" name="cédula" placeholder="Cédula" class="form-control" />
-			<p class="help-block">Ingrese la cédula del profesor a consultar</p>
-		</div>
+	location ~* \.(?:ttf|ttc|otf|eot|woff|woff2)$ {
+		expires 1M;
+		add_header Cache-Control "public";
+	}
 
-		<input type="submit" value="Consultar" class="btn btn-lg btn-primary" />
-	</form>
+	# ------------------------------------------
 
-	<!-- Con estilo de campo de búsqueda -->
-	<form action="buscar.php" role="search">
-		<div class="input-group custom-search-form">
-			<input type="search" name="busqueda" class="form-control" placeholder="Buscar...">
+	error_page 405 =200 $uri;  # Permitir que el servidor envie contenido estático solicitado por POST
 
-			<span class="input-group-btn">
-				<button class="btn btn-default" onClick="embem('buscar.php', '#page-wrapper', getForm(this))" type="button">
-					<i class="fa fa-search"></i>
-				</button>
-			</span>
-		</div>
-	</form>
-	```
-
-	<br/>**Atributos extras**:
-	* data-obj: Permite cambiar el elemento donde se almacenará la respuesta del servidor. Ej: <code>data-obj="#otroElemento"</code>.
-
-	**Ejemplo:**
-	```html
-	<form action="buscar.php" data-obj="#resultado" role="search">
-	```
-
-### **Campos**
-
-#### Validación:
-Es posible asignar tipos de datos a los campos con la finalidad de permitir solo los caracteres especificados (con expresiones regulares). **SIGPA** ya conoce ciertos tipos de datos:
-
-* Numérico (num): Numeros, /\[0-9\]/.
-* Alfanumérico (alf): Lestras y números, /\[a-zA-Z0-9\]/.
-* Texto (text): Caracteres alfabéticos y espacios, /\[a-zA-Z\sñÑáÁéÉíÍóÓúÚ\]/.
-
-Para poder habilitar la validación hace falta agregar el atributo <code>data-type</code>:
-
-```html
-<input type="text" name="nombre" placeholder="Nombre" class="form-control" data-type="text" />
-
-<!-- Expresión regular personalizada -->
-<input type="text" name="numero" placeholder="Número" class="form-control" data-type="/[0-5]/" />
+	location / {
+		proxy_cache cacheSIGPA;
+		include proxy_params;
+		proxy_pass http://localhost:8080;
+	}
+}
 ```
 
-Tambien es posible modificar el mensaje de alerta por medio del atributo <code>data-msg</code>:
+	# <editor> /etc/nginx/sites-available/default
 
-```html
-<input type="text" name="numero" placeholder="Número" class="form-control" data-type="/[0-5]/" data-msg="El número indicado no puede ser menor a 0 o mayor a 5" />
+`default`:
+
+```
+server {
+	listen 8080;
+	listen [::]:8080 ipv6only=on;
+
+	server_name localhost;
+	root /var/www/html;
+	index index.htm index.html index.php;
+	charset utf-8;
+
+	location / {
+		try_files $uri $uri/ =404;
+	}
+
+	location ~ \.php$
+	{
+		include fastcgi_params;
+		fastcgi_split_path_info ^(.+\.php)(/.+)$;
+		fastcgi_pass unix:/var/run/php5-fpm.sock;
+		fastcgi_param SCRIPT_FILENAME /var/www/html$fastcgi_script_name;
+		fastcgi_index index.php;
+		fastcgi_buffers 8 16k;
+		fastcgi_buffer_size 32k;
+		fastcgi_connect_timeout 300;
+		fastcgi_send_timeout 300;
+		fastcgi_read_timeout 300;
+	}
+}
 ```
 
-#### Verificación:
-**SIGPA** puede verificar que los datos ingresados ya existan en la base de datos por medio del atributo <code>onKeyUp="Verif(this)"</code>.
+	# chown -R <usuario>:www-data /var/www/html && chmod -R a=rwx,o-w /var/www/html
+	# ln -s /etc/nginx/sites-available/cache /etc/nginx/sites-enabled/
+	# /etc/init.d/nginx restart
 
-```html
-<!-- Mostrará error si ya existe el valor ingresado -->
+###Configurar PostgreSQL
 
-<form name="area" method="POST" action="guardar.php" role="form">
-	<div class="form-group">
-		<input type="text" name="nombre" placeholder="Nombre" class="form-control" data-type="text" onKeyUp="Verif(this)" required="required" />
-		<p class="help-block">Debe indicar el nombre del área, por ejemplo: Tecnología.</p>
-	</div>
-
-<!-- Mostrará error si no existe el valor ingresado -->
-
-<form name="usuario" method="POST" action="reestablecer.php" role="form">
-	<div class="form-group">
-		<div class="input-group" title="Ingrese su cédula de indentidad">
-			<input type="text" name="cedula" placeholder="Cédula" class="form-control" data-type="num" onKeyUp="Verif(this, true)" required="required" />
-			<span class="input-group-addon"><i class="fa fa-user fa-fw"></i></span>
-		</div>
-	</div>
-```
-
-Para que **SIGPA** sepa en que tabla se realizará la comprobación se recomienda asignarle al atributo <code>name</code> al formulario con el nombre de la tabla, pero en caso de que no sea posible o conveniente se debe alterar el atributo <code>onKeyUp</code> del campo.
-
-```html
-onKeyUp="Verif(this, 'area')"
-
-<!-- Modo invertido -->
-
-onKeyUp="Verif(this, 'area', true)"
-```
+	# passwd postgres
+	$ su postgres
+	$ createuser -s www-data
+	$ psql
+	postgres=# alter user "postgres" with encrypted password '<contraseña>';
+	postgres=# \q
+	# /etc/init.d/postgresql restart
