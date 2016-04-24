@@ -120,3 +120,7 @@ server {
 	$ psql
 	postgres=# \i bd/sigpa.sql
 	postgres=# \q
+
+En caso de que no se creen las planillas o los respaldos, se deben comprobar de nuevo los permisos de la carpeta del sitio:
+
+	# chown -R <usuario>:www-data /var/www/html && chmod -R a=rwx,o-w /var/www/html
